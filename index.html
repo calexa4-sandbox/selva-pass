@@ -47,10 +47,14 @@ async function call(fn, method, path, body, token) {
   if (p.redeemed) return show(`<h1>${p.guest_name}</h1><p class="muted">${d}</p><p class="status bad">This pass has already been used.</p>`);
   const qr = qrcode(0, "M"); qr.addData(location.href); qr.make();
   show(`<h1>${p.guest_name}</h1><p class="muted">${d}</p><div class="qr">${qr.createImgTag(8, 0)}</div><p class="status ok">Show this code at the door.</p><div id="wallet"></div>`);
+  // iPhone/iPad: Apple Wallet pass (.pkpass, signed by the server)
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent)) {
+    document.getElementById("wallet").innerHTML = `<a class="wallet" href="${API}/api/pkpass?t=${encodeURIComponent(t)}" download="selva-pass.pkpass"><span>Add to Apple Wallet</span></a>`;
+  }
   // Android: Google Wallet save link (signed by the server)
   const w = await call("api", "GET", "/wallet-link?t=" + encodeURIComponent(t));
   if (w.ok && w.data.url) {
-    document.getElementById("wallet").innerHTML = `<a class="wallet" href="${w.data.url}"><span>Save to Google Wallet</span></a>`;
+    document.getElementById("wallet").innerHTML += `<a class="wallet" href="${w.data.url}"><span>Save to Google Wallet</span></a>`;
   }
 })();
 </script>
