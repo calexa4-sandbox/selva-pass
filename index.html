@@ -60,16 +60,8 @@ const ui = { editing: null, viewing: null, confirming: null, flash: null, adding
 function walletHtml() {
   const ua = navigator.userAgent;
   const isIOS = /iPhone|iPod|iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-  const isAndroid = /Android/.test(ua);
   if (isIOS) return `<a class="wallet" href="${API}/api/pkpass?t=${encodeURIComponent(token)}" download="selva-pass.pkpass"><span>Add to Apple Wallet</span></a>`;
-  if (isAndroid) return `<div id="gwallet"></div>`;
   return "";
-}
-async function fillGoogleWallet() {
-  if (!/Android/.test(navigator.userAgent)) return;
-  const w = await call("/wallet-link?t=" + encodeURIComponent(token));
-  const el = document.getElementById("gwallet");
-  if (el && w.ok && w.data.url) el.innerHTML = `<a class="wallet" href="${w.data.url}"><span>Save to Google Wallet</span></a>`;
 }
 function partyNotice(p) {
   const n = p.plus_ones;
@@ -113,7 +105,7 @@ function render(p) {
     card.innerHTML = `<h1>${esc(p.guest_name)}</h1><p class="muted">${d}</p><p class="muted">Separate pass for ${esc(p.parent_name || "your party")}</p>
       ${flashHtml()}${qrImg(p.link)}<p class="status ok">Show this code at the door.</p>
       <div class="notice"><b>One-use pass.</b> This pass can't be shared. It works for one entry only.</div><div id="wallet">${walletHtml()}</div>`;
-    return fillGoogleWallet();
+    return;
   }
   let party = "";
   if (p.plus_ones > 0 || p.party.length) {
@@ -127,7 +119,6 @@ function render(p) {
     ${flashHtml()}${qrImg(p.link)}<p class="status ok">Show this code at the door.</p>
     <div id="wallet">${walletHtml()}</div>
     ${option1Only}${party}`;
-  fillGoogleWallet();
 }
 
 async function load() {
