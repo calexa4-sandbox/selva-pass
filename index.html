@@ -3,62 +3,186 @@
 <meta name="theme-color" content="#04100a">
 <title>Your guest pass · Selva Nightclub</title>
 <style>
-:root{--bg:#04100a;--panel:#0b1d14;--line:#1c3828;--text:#eef6f0;--muted:#8fa99a;--ok:#22d26a;--bad:#ff6b7a}
+:root{--bg:#04100a;--panel:#0b1d14;--line:#1c3828;--text:#eef6f0;--muted:#8fa99a;--ok:#22d26a;--bad:#ff6b7a;--warn:#f5c04a}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-main{max-width:420px;margin:0 auto;padding:1.5rem 1rem 2.5rem;text-align:center}
+main{max-width:460px;margin:0 auto;padding:1.5rem 1rem 2.5rem;text-align:center}
 img.logo{width:min(240px,70%);margin:.5rem 0 1rem}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:1.25rem}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:1.25rem;margin-bottom:1rem}
 .qr{background:#fff;border-radius:12px;padding:14px;display:inline-block;margin:.5rem auto}
 .qr img{display:block;width:240px;height:240px;image-rendering:pixelated}
+.qr.small img{width:200px;height:200px}
 h1{font-size:1.4rem;margin:.6rem 0 .2rem}
+h2{font-size:1.05rem;margin:0 0 .5rem}
 .muted{color:var(--muted);font-size:.95rem}
 .status{margin-top:.8rem;font-weight:600}
-.status.bad{color:var(--bad)}.status.ok{color:var(--ok)}
+.status.bad{color:var(--bad)}.status.ok{color:var(--ok)}.status.warn{color:var(--warn)}
+.notice{text-align:left;border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:10px;padding:.8rem .9rem;margin:.8rem 0;font-size:.93rem;line-height:1.4}
+.notice b{color:var(--warn)}
+.notice.info{border-left-color:var(--ok)}.notice.info b{color:var(--ok)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:.5rem;text-align:left;padding:.7rem 0;border-top:1px solid var(--line)}
+.row .name{font-weight:600}.row .sub{color:var(--muted);font-size:.85rem}
+.acts{display:flex;flex-wrap:wrap;gap:.35rem;justify-content:flex-end}
+button,.btn{font:inherit;border:1px solid var(--line);background:transparent;color:var(--text);border-radius:9px;padding:.45rem .7rem;cursor:pointer;text-decoration:none;display:inline-block}
+button.primary,.btn.primary{background:var(--ok);color:#04100a;border-color:var(--ok);font-weight:700}
+button.danger{color:var(--bad);border-color:#5a2a31}
+button:disabled{opacity:.45;cursor:default}
+input{font:inherit;width:100%;padding:.6rem .7rem;border-radius:9px;border:1px solid var(--line);background:#06160e;color:var(--text);margin:.25rem 0}
+form.add{display:grid;gap:.4rem;margin-top:.6rem;text-align:left}
+.msg{margin:.5rem 0;font-size:.92rem}
+.msg.bad{color:var(--bad)}.msg.ok{color:var(--ok)}
 .wallet{display:inline-block;margin-top:1rem;padding:.9rem 1.4rem;border-radius:12px;background:#22d26a;color:#04100a;font-weight:700;text-decoration:none}
 .spin{width:24px;height:24px;border:3px solid var(--line);border-top-color:var(--text);border-radius:50%;margin:2rem auto;animation:s .8s linear infinite}
 @keyframes s{to{transform:rotate(360deg)}}
+.block{margin-top:.6rem}
 </style></head>
 <body><main>
 <img class="logo" src="logo-white.png" alt="Selva Nightclub">
-<div class="card" id="card"><div class="spin" id="spin"></div></div>
+<div class="card" id="card"><div class="spin"></div></div>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script>
-
 const API = "https://qoscuedhvdeboypyzshl.supabase.co/functions/v1";
 const PUB = "sb_publishable_plbh66AIqXGh2HwWtkOKSA_0b3Bzpae";
-async function call(fn, method, path, body, token) {
+async function call(path, method = "GET", body) {
   const h = { apikey: PUB, "content-type": "application/json" };
-  if (token) h.authorization = "Bearer " + token;
-  const r = await fetch(API + "/" + fn + path, { method, headers: h, body: body ? JSON.stringify(body) : undefined });
+  const r = await fetch(API + "/api" + path, { method, headers: h, body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => ({}));
   return { ok: r.ok, status: r.status, data: j };
 }
-</script>
-<script>
-(async () => {
-  const card = document.getElementById("card");
-  const t = new URLSearchParams(location.search).get("t") || "";
-  const show = (html) => (card.innerHTML = html);
-  if (!t) return show(`<p class="status bad">This pass link is incomplete.</p>`);
-  const r = await call("api", "GET", "/pass?t=" + encodeURIComponent(t));
-  if (!r.ok) return show(`<p class="status bad">This pass was not found.</p>`);
-  const p = r.data;
-  const d = new Date(p.night_date + "T12:00:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
-  if (p.cancelled) return show(`<h1>${p.guest_name}</h1><p class="muted">${d}</p><p class="status bad">This pass was cancelled.</p>`);
-  if (p.redeemed) return show(`<h1>${p.guest_name}</h1><p class="muted">${d}</p><p class="status bad">This pass has already been used.</p>`);
-  const qr = qrcode(0, "M"); qr.addData(location.href); qr.make();
-  show(`<h1>${p.guest_name}</h1><p class="muted">${d}</p><div class="qr">${qr.createImgTag(8, 0)}</div><p class="status ok">Show this code at the door.</p><div id="wallet"></div>`);
-  // Wallet button by platform. iPadOS Safari reports a Macintosh user agent, so also check for touch.
+const esc = (x) => String(x ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const qrImg = (text, cls = "") => { const q = qrcode(0, "M"); q.addData(text); q.make(); return `<div class="qr ${cls}">${q.createImgTag(8, 0)}</div>`; };
+const dateLabel = (d) => new Date(d + "T12:00:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+const token = new URLSearchParams(location.search).get("t") || "";
+const card = document.getElementById("card");
+let state = null;
+const ui = { editing: null, viewing: null, confirming: null, flash: null, adding: false };
+
+function walletHtml() {
   const ua = navigator.userAgent;
   const isIOS = /iPhone|iPod|iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   const isAndroid = /Android/.test(ua);
-  const wallet = document.getElementById("wallet");
-  if (isIOS) {
-    wallet.innerHTML = `<a class="wallet" href="${API}/api/pkpass?t=${encodeURIComponent(t)}" download="selva-pass.pkpass"><span>Add to Apple Wallet</span></a>`;
-  } else if (isAndroid) {
-    const w = await call("api", "GET", "/wallet-link?t=" + encodeURIComponent(t));
-    if (w.ok && w.data.url) wallet.innerHTML = `<a class="wallet" href="${w.data.url}"><span>Save to Google Wallet</span></a>`;
+  if (isIOS) return `<a class="wallet" href="${API}/api/pkpass?t=${encodeURIComponent(token)}" download="selva-pass.pkpass"><span>Add to Apple Wallet</span></a>`;
+  if (isAndroid) return `<div id="gwallet"></div>`;
+  return "";
+}
+async function fillGoogleWallet() {
+  if (!/Android/.test(navigator.userAgent)) return;
+  const w = await call("/wallet-link?t=" + encodeURIComponent(token));
+  const el = document.getElementById("gwallet");
+  if (el && w.ok && w.data.url) el.innerHTML = `<a class="wallet" href="${w.data.url}"><span>Save to Google Wallet</span></a>`;
+}
+function partyNotice(p) {
+  const n = p.plus_ones;
+  let html = `<div class="notice"><b>One-use pass.</b> This pass can't be shared. It works for one entry only.</div>`;
+  if (n > 0) {
+    html += `<div class="notice"><b>Option 1: use this pass for your whole party.</b> All ${plural(n, "additional guest")} must be with you when this pass is scanned.</div>`;
   }
-})();
+  if (p.can_add) {
+    html += `<div class="notice info"><b>Option 2: give ${n === 1 ? "that spot" : `up to ${plural(n, "spot")}`} to a guest with their own pass.</b> Enter their name and phone number below. They don't need to be with you, and their pass works whenever they come in. Each pass is one-use. Separate passes come out of your ${plural(n, "additional guest")} count, so your pass shows only the guests still with you.</div>`;
+  }
+  return html;
+}
+function partyRows(p) {
+  return p.party.map((c) => {
+    const status = c.redeemed ? "Used" : c.cancelled ? "Cancelled" : c.sms_status === "sent" ? "Texted" : c.sms_status === "failed" ? "Text didn't go through" : "Ready to share";
+    const active = !c.redeemed && !c.cancelled;
+    const editing = ui.editing === c.id;
+    const viewing = ui.viewing === c.id;
+    const confirming = ui.confirming === c.id;
+    return `<div class="row"><div><div class="name">${esc(c.guest_name)}</div><div class="sub">···${esc(c.last4)} · ${status}</div></div>
+      <div class="acts">
+        <button data-act="view" data-id="${c.id}">View</button>
+        ${active ? `<button data-act="edit" data-id="${c.id}">Edit</button><button data-act="resend" data-id="${c.id}">Resend</button><button class="danger" data-act="cancel" data-id="${c.id}">Cancel</button>` : ""}
+      </div></div>
+      ${viewing ? `<div style="text-align:center">${qrImg(c.link, "small")}<div class="acts" style="justify-content:center"><a class="btn" href="sms:${esc(c.phone || "")}?&body=${encodeURIComponent("Selva Nightclub: your guest pass is here: " + c.link)}" data-share="${esc(c.link)}">Share by text</a><button data-act="copy" data-link="${esc(c.link)}">Copy link</button></div></div>` : ""}
+      ${confirming ? `<div class="notice" style="text-align:center"><b>Are you sure you want to cancel this pass?</b><div class="acts" style="justify-content:center;margin-top:.5rem"><button data-act="no">No</button><button class="danger" data-act="yes-cancel" data-id="${c.id}">Yes, cancel pass</button></div></div>` : ""}
+      ${editing ? `<form class="add" data-form="edit" data-id="${c.id}"><input name="name" value="${esc(c.guest_name)}" placeholder="Name" autocomplete="off"><input name="phone" value="" placeholder="New phone (leave blank to keep)" inputmode="tel" autocomplete="off"><div class="acts"><button type="button" data-act="close">Close</button><button class="primary" type="submit">Save</button></div></form>` : ""}`;
+  }).join("");
+}
+function flashHtml() {
+  if (!ui.flash) return "";
+  const f = ui.flash; ui.flash = null;
+  return `<p class="msg ${f.kind}">${esc(f.msg)}</p>`;
+}
+
+function render(p) {
+  const d = dateLabel(p.night_date);
+  if (p.cancelled) return card.innerHTML = `<h1>${esc(p.guest_name)}</h1><p class="muted">${d}</p><p class="status bad">This pass was cancelled.</p>`;
+  if (p.redeemed) return card.innerHTML = `<h1>${esc(p.guest_name)}</h1><p class="muted">${d}</p><p class="status bad">This pass has already been used.</p>`;
+  if (p.separate) {
+    card.innerHTML = `<h1>${esc(p.guest_name)}</h1><p class="muted">${d}</p><p class="muted">Separate pass for ${esc(p.parent_name || "your party")}</p>
+      ${flashHtml()}${qrImg(p.link)}<p class="status ok">Show this code at the door.</p>
+      <div class="notice"><b>One-use pass.</b> This pass can't be shared. It works for one entry only.</div><div id="wallet">${walletHtml()}</div>`;
+    return fillGoogleWallet();
+  }
+  let party = "";
+  if (p.plus_ones > 0 || p.party.length) {
+    party = `<div class="block" style="text-align:left"><h2>Your party</h2>${partyNotice(p)}
+      ${p.party.length ? partyRows(p) : `<p class="muted" style="text-align:left">No separate passes yet.</p>`}
+      ${p.can_add ? `<form class="add" data-form="add"><input name="name" placeholder="Guest's name" autocomplete="off" required><input name="phone" placeholder="Guest's phone, e.g. (405) 555-0100" inputmode="tel" autocomplete="off" required><button class="primary" type="submit" ${ui.adding ? "disabled" : ""}>${ui.adding ? "Creating…" : "Create their pass"}</button></form>` : ""}
+    </div>`;
+  }
+  const option1Only = p.plus_ones === 0 && !p.party.length ? `<div class="notice"><b>One-use pass.</b> This pass can't be shared. It works for one entry only.</div>` : "";
+  card.innerHTML = `<h1>${esc(p.guest_name)}</h1><p class="muted">${d}</p>
+    ${flashHtml()}${qrImg(p.link)}<p class="status ok">Show this code at the door.</p>
+    <div id="wallet">${walletHtml()}</div>
+    ${option1Only}${party}`;
+  fillGoogleWallet();
+}
+
+async function load() {
+  if (!token) return card.innerHTML = `<p class="status bad">This pass link is incomplete.</p>`;
+  const r = await call("/pass?t=" + encodeURIComponent(token));
+  if (!r.ok) return card.innerHTML = `<p class="status bad">This pass was not found.</p>`;
+  state = r.data; render(state);
+}
+function refresh(flash) { ui.flash = flash || null; return load(); }
+
+document.addEventListener("click", async (ev) => {
+  const b = ev.target.closest("button[data-act], a[data-share]");
+  if (!b) return;
+  const act = b.dataset.act;
+  const id = b.dataset.id;
+  if (b.dataset.share) return; // plain link
+  if (act === "view") { ui.viewing = ui.viewing === id ? null : id; ui.editing = null; ui.confirming = null; return render(state); }
+  if (act === "close") { ui.editing = null; return render(state); }
+  if (act === "edit") { ui.editing = id; ui.viewing = null; ui.confirming = null; return render(state); }
+  if (act === "cancel") { ui.confirming = id; ui.viewing = null; ui.editing = null; return render(state); }
+  if (act === "no") { ui.confirming = null; return render(state); }
+  if (act === "copy") { await navigator.clipboard.writeText(b.dataset.link); b.textContent = "Copied"; return; }
+  if (act === "resend") {
+    const r = await call("/party/resend", "POST", { t: token, child_id: id });
+    return refresh(r.ok ? { kind: "ok", msg: "Pass texted again." } : { kind: "bad", msg: "The text didn't go through. Use View to share the pass." });
+  }
+  if (act === "yes-cancel") {
+    const r = await call("/party/cancel", "POST", { t: token, child_id: id });
+    ui.confirming = null;
+    return refresh(r.ok ? { kind: "ok", msg: "Pass cancelled." } : { kind: "bad", msg: r.data.error || "Could not cancel." });
+  }
+});
+
+document.addEventListener("submit", async (ev) => {
+  const f = ev.target.closest("form[data-form]");
+  if (!f) return;
+  ev.preventDefault();
+  const fd = new FormData(f);
+  if (f.dataset.form === "add") {
+    ui.adding = true; render(state);
+    const r = await call("/party/add", "POST", { t: token, name: fd.get("name"), phone: fd.get("phone") });
+    ui.adding = false;
+    if (!r.ok) return refresh({ kind: "bad", msg: r.data.error || "Could not create that pass." });
+    const texted = r.data.sms_status === "sent";
+    return refresh({ kind: texted ? "ok" : "bad", msg: texted ? "Pass created and texted." : "Pass created, but the text didn't go through. Use View to share it." });
+  }
+  if (f.dataset.form === "edit") {
+    const body = { t: token, child_id: f.dataset.id, name: fd.get("name") };
+    if (String(fd.get("phone") || "").trim()) body.phone = fd.get("phone");
+    const r = await call("/party/update", "POST", body);
+    ui.editing = null;
+    return refresh(r.ok ? { kind: "ok", msg: r.data.replaced ? "Saved. The pass moved to the new number and the old pass is cancelled." : "Saved." } : { kind: "bad", msg: r.data.error || "Could not save." });
+  }
+});
+
+load();
 </script>
 </main></body></html>
