@@ -44,6 +44,7 @@ async function call(fn, method, path, body, token) {
   if (!r.ok) return show(`<p class="status bad">This pass was not found.</p>`);
   const p = r.data;
   const d = new Date(p.night_date + "T12:00:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+  if (p.cancelled) return show(`<h1>${p.guest_name}</h1><p class="muted">${d}</p><p class="status bad">This pass was cancelled.</p>`);
   if (p.redeemed) return show(`<h1>${p.guest_name}</h1><p class="muted">${d}</p><p class="status bad">This pass has already been used.</p>`);
   const qr = qrcode(0, "M"); qr.addData(location.href); qr.make();
   show(`<h1>${p.guest_name}</h1><p class="muted">${d}</p><div class="qr">${qr.createImgTag(8, 0)}</div><p class="status ok">Show this code at the door.</p><div id="wallet"></div>`);
