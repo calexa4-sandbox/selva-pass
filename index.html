@@ -102,8 +102,8 @@ function render(p) {
   if (p.cancelled) return card.innerHTML = `<h1>${esc(p.guest_name)}</h1><p class="muted">${d}</p><p class="status bad">This pass was cancelled.</p>`;
   if (p.redeemed) return card.innerHTML = `<h1>${esc(p.guest_name)}</h1><p class="muted">${d}</p><p class="status bad">This pass has already been used.</p>`;
   if (p.separate) {
-    card.innerHTML = `<h1>${esc(p.guest_name)}</h1><p class="muted">${d}</p><p class="muted">Separate pass for ${esc(p.parent_name || "your party")}</p>
-      ${flashHtml()}${qrImg(p.link)}<p class="status ok">Show this code at the door.</p>
+    card.innerHTML = `<h1>${esc(p.guest_name)}</h1><p class="muted">${d}</p><p class="muted">${p.parent_name ? `This pass was created just for you by ${esc(p.parent_name)}.` : "This pass was created just for you."}${p.party_size ? ` You have been added to their party of ${p.party_size} people.` : ""}</p>
+      ${flashHtml()}${qrImg(p.link)}<p class="status ok">Show this code to the Hostess.</p>
       <div class="notice"><b>One-use pass.</b> This pass can't be shared. It works for one entry only.</div><div id="wallet">${walletHtml()}</div>`;
     return;
   }
@@ -116,7 +116,7 @@ function render(p) {
   }
   const option1Only = p.plus_ones === 0 && !p.party.length ? `<div class="notice"><b>One-use pass.</b> This pass can't be shared. It works for one entry only.</div>` : "";
   card.innerHTML = `<h1>${esc(p.guest_name)}</h1><p class="muted">${d}</p>
-    ${flashHtml()}${qrImg(p.link)}<p class="status ok">Show this code at the door.</p>
+    ${flashHtml()}${qrImg(p.link)}<p class="status ok">Show this code to the Hostess.</p>
     <div id="wallet">${walletHtml()}</div>
     ${option1Only}${party}`;
 }
