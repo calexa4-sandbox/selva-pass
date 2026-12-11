@@ -98,7 +98,7 @@ function flashHtml() {
 }
 
 function render(p) {
-  const d = p.valid_text || dateLabel(p.night_date);
+  const d = p.valid_text ? esc(p.valid_text).replace(/\n/g, "<br>") : dateLabel(p.night_date);
   if (p.cancelled) return card.innerHTML = `<h1>${esc(p.guest_name)}</h1><p class="muted">${d}</p><p class="status bad">This pass was cancelled.</p>`;
   if (p.redeemed) return card.innerHTML = `<h1>${esc(p.guest_name)}</h1><p class="muted">${d}</p><p class="status bad">This pass has already been used.</p>`;
   if (p.separate) {
