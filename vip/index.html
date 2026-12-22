@@ -44,6 +44,8 @@
   <!-- Step 2: choose a section -->
   <section id="pickView">
     <div class="card">
+      <img src="layout.jpg" alt="Selva Nightclub VIP layout. The Nest and LO2, S3, S2, S1, LO1 on the left; LO3, S4, S5, S6, LO4 on the right; Pyramid and DJ Booth at the front." style="display:block;width:100%;height:auto;border-radius:10px;margin-bottom:12px">
+      <p class="sub" style="margin:0 0 12px">Find your section on the layout, then tap it below.</p>
       <div class="grid" id="sections"></div>
       <p class="err" id="secErr"></p>
     </div>
@@ -147,7 +149,6 @@
     $("sendCode").disabled = false;
     if (!r.ok) return ($("detErr").textContent = r.body.error || r.body.message || "Could not text a code.");
     phoneE = phone;
-    if (r.body.already_verified) { phoneToken = r.body.phone_token; return reserve(); }
     $("phoneShown").textContent = phone;
     show("codeCard", true);
   };
