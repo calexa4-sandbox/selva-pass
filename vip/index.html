@@ -33,7 +33,7 @@
 <body>
 <main class="wrap">
   <h1>VIP Bottle Service</h1>
-  <p class="sub" id="nightLine">Loading night…</p>
+  <p class="sub" id="nightLine"></p>
 
   <!-- Step 1: result view (after Shift4 returns the guest here) -->
   <section id="resultView" class="card hidden">
@@ -92,13 +92,14 @@
 
   // Return from Shift4 (?booking=...): show the result, then stop.
   if (BOOKING) {
+    $("nightLine").textContent = "";
     show("pickView", false);
     show("resultView", true);
     (async () => {
       $("resultTitle").textContent = "Checking your payment…";
       const r = await fetch(`${API}/vip/booking?id=${encodeURIComponent(BOOKING)}`).then((x) => x.json()).catch(() => ({}));
       if (r.status === "paid") {
-        $("resultTitle").textContent = "You're booked";
+        $("resultTitle").textContent = "You're booked!";
         $("resultBody").innerHTML = `<p>${r.section} for ${dayText(r.night_date)}.</p><p>Deposit of ${money(r.deposit_cents)} received, credited toward bottles on arrival. Your VIP pass will be texted to you.</p><p class="muted">Deposit is non-refundable.</p>`;
       } else if (r.status === "pending_payment") {
         $("resultTitle").textContent = "Payment not confirmed yet";
@@ -167,6 +168,7 @@
     phoneE = phone;
     $("phoneShown").textContent = phone;
     show("codeCard", true);
+    $("codeCard").scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   $("confirmCode").onclick = async () => {
