@@ -117,7 +117,7 @@
 
   // Step 2: load sections for the night.
   (async () => {
-    $("nightLine").textContent = `Thursday, December 31st · Choose your section`;
+    $("nightLine").textContent = `${dayText(NIGHT)} · Choose your section`;
     const r = await fetch(`${API}/vip/availability?night=${NIGHT}`).then((x) => x.json()).catch(() => null);
     if (!r || !r.sections) { $("secErr").textContent = "Booking isn't open for this night."; return; }
     const groups = [
