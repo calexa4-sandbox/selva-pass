@@ -147,6 +147,7 @@
     $("sendCode").disabled = false;
     if (!r.ok) return ($("detErr").textContent = r.body.error || r.body.message || "Could not text a code.");
     phoneE = phone;
+    if (r.body.already_verified) { phoneToken = r.body.phone_token; return reserve(); }
     $("phoneShown").textContent = phone;
     show("codeCard", true);
   };
@@ -162,7 +163,10 @@
       return ($("codeErr").textContent = c.body.error || "That code didn't work.");
     }
     phoneToken = c.body.phone_token;
-    $("confirmCode").textContent = "Reserving…";
+    return reserve();
+  };
+
+  async function reserve() {
     const b = await post("/vip/book", {
       phone: phoneE, phone_token: phoneToken, night: NIGHT, section: section.code,
       holder_name: $("name").value.trim(), holder_email: $("email").value.trim(),
@@ -170,10 +174,11 @@
     if (!b.ok || !b.body.checkout_url) {
       $("confirmCode").disabled = false;
       $("confirmCode").textContent = "Confirm and pay deposit";
-      return ($("codeErr").textContent = b.body.error || "Could not reserve this section.");
+      show("detailsCard", true);
+      return ($("detErr").textContent = b.body.error || "Could not reserve this section.");
     }
     location.href = b.body.checkout_url; // Shift4 hosted payment page
-  };
+  }
 })();
 </script>
 </body>
