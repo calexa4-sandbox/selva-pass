@@ -81,6 +81,7 @@ function vipLine(p) {
   const m = p.vip.min_bottles;
   return `<p class="muted">VIP · ${esc(p.vip.section)} · ${m} bottle${m === 1 ? "" : "s"} minimum</p>`;
 }
+const PICK_BTN = ("contacts" in navigator && "ContactsManager" in window) ? '<button type="button" data-act="pick">Pick from contacts</button>' : "";
 function partyNotice(p) {
   const n = p.plus_ones;
   let html = `<div class="notice"><b>One-use pass.</b> This pass can't be shared. It works for one entry only.</div>`;
@@ -106,7 +107,7 @@ function partyRows(p) {
       </div></div>
       ${viewing ? `<div style="text-align:center">${qrImg(c.link, "small")}<div class="acts" style="justify-content:center"><a class="btn" href="sms:${esc(c.phone || "")}?&body=${encodeURIComponent("Selva Nightclub: your guest pass is here: " + c.link)}" data-share="${esc(c.link)}">Share by text</a><button data-act="copy" data-link="${esc(c.link)}">Copy link</button></div></div>` : ""}
       ${confirming ? `<div class="notice" style="text-align:center"><b>Are you sure you want to cancel this pass?</b><div class="acts" style="justify-content:center;margin-top:.5rem"><button data-act="no">No</button><button class="danger" data-act="yes-cancel" data-id="${c.id}">Yes, cancel pass</button></div></div>` : ""}
-      ${editing ? `<form class="add" data-form="edit" data-id="${c.id}"><input name="name" value="${esc(c.guest_name)}" placeholder="Name" autocomplete="name"><input name="phone" value="" placeholder="New phone (leave blank to keep)" inputmode="tel" autocomplete="tel"><div class="acts"><button type="button" data-act="close">Close</button><button class="primary" type="submit">Save</button></div></form>` : ""}`;
+      ${editing ? `<form class="add" data-form="edit" data-id="${c.id}">${PICK_BTN}<input name="name" value="${esc(c.guest_name)}" placeholder="Name" autocomplete="name"><input name="phone" value="" placeholder="New phone (leave blank to keep)" inputmode="tel" autocomplete="tel"><div class="acts"><button type="button" data-act="close">Close</button><button class="primary" type="submit">Save</button></div></form>` : ""}`;
   }).join("");
 }
 function flashHtml() {
@@ -130,7 +131,7 @@ function render(p) {
   if (p.plus_ones > 0 || p.party.length) {
     party = `<div class="block" style="text-align:left"><h2>${p.vip ? "Your VIP section" : "Your party"}</h2>${partyNotice(p)}
       ${p.party.length ? partyRows(p) : `<p class="muted" style="text-align:left">No separate passes yet.</p>`}
-      ${p.can_add ? `<form class="add" data-form="add"><input name="name" placeholder="Guest's name" autocomplete="name" required><input name="phone" placeholder="Guest's phone, e.g. (405) 555-0100" inputmode="tel" autocomplete="tel" required><button class="primary" type="submit" ${ui.adding ? "disabled" : ""}>${ui.adding ? "Creating…" : "Create their pass"}</button></form>` : ""}
+      ${p.can_add ? `<form class="add" data-form="add">${PICK_BTN}<input name="name" placeholder="Guest's name" autocomplete="name" required><input name="phone" placeholder="Guest's phone, e.g. (405) 555-0100" inputmode="tel" autocomplete="tel" required><button class="primary" type="submit" ${ui.adding ? "disabled" : ""}>${ui.adding ? "Creating…" : "Create their pass"}</button></form>` : ""}
     </div>`;
   }
   const option1Only = p.plus_ones === 0 && !p.party.length ? `<div class="notice"><b>One-use pass.</b> This pass can't be shared. It works for one entry only.</div>` : "";
@@ -155,6 +156,17 @@ document.addEventListener("click", async (ev) => {
   const act = b.dataset.act;
   const id = b.dataset.id;
   if (b.dataset.share) return; // plain link
+  if (act === "pick") {
+    const form = b.closest("form");
+    try {
+      const list = await navigator.contacts.select(["name", "tel"], { multiple: false });
+      const c = list && list[0];
+      if (!c) return;
+      if (c.name && c.name[0]) form.querySelector('input[name="name"]').value = c.name[0];
+      if (c.tel && c.tel[0]) form.querySelector('input[name="phone"]').value = c.tel[0];
+    } catch (e) { /* cancelled or not allowed */ }
+    return;
+  }
   if (act === "view") { ui.viewing = ui.viewing === id ? null : id; ui.editing = null; ui.confirming = null; return render(state); }
   if (act === "close") { ui.editing = null; return render(state); }
   if (act === "edit") { ui.editing = id; ui.viewing = null; ui.confirming = null; return render(state); }
