@@ -44,9 +44,9 @@
   <!-- Step 2: choose a section -->
   <section id="pickView">
     <div class="card">
+      <p class="sub" style="margin:0 0 12px">Find your section on the layout, then make a selection below.</p>
       <img src="layout.jpg" alt="Selva Nightclub VIP layout. The Nest and LO2, S3, S2, S1, LO1 on the left; LO3, S4, S5, S6, LO4 on the right; Pyramid and DJ Booth at the front." style="display:block;width:100%;height:auto;border-radius:10px;margin-bottom:12px">
-      <p class="sub" style="margin:0 0 12px">Find your section on the layout, then tap it below.</p>
-      <div class="grid" id="sections"></div>
+      <div id="sections"></div>
       <p class="err" id="secErr"></p>
     </div>
 
@@ -118,14 +118,28 @@
     $("nightLine").textContent = `Thursday, December 31st · Choose your section`;
     const r = await fetch(`${API}/vip/availability?night=${NIGHT}`).then((x) => x.json()).catch(() => null);
     if (!r || !r.sections) { $("secErr").textContent = "Booking isn't open for this night."; return; }
-    const grid = $("sections");
-    for (const s of r.sections) {
-      const b = document.createElement("button");
-      b.className = "sec";
-      b.disabled = !s.available;
-      b.innerHTML = `<b>${s.name}</b><span>${s.available ? "Up to " + s.capacity + " · " + money(s.deposit_cents) + " deposit" : "Booked"}</span>`;
-      b.onclick = () => choose(s, b);
-      grid.appendChild(b);
+    const groups = [
+      { title: "Premium VIP", list: r.sections.filter((s) => s.capacity >= 15) },
+      { title: "Standard VIP", list: r.sections.filter((s) => s.capacity < 15) },
+    ];
+    const holder = $("sections");
+    for (const g of groups) {
+      if (!g.list.length) continue;
+      const h = document.createElement("h2");
+      h.textContent = g.title;
+      h.style.cssText = "font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin:14px 0 8px";
+      holder.appendChild(h);
+      const grid = document.createElement("div");
+      grid.className = "grid";
+      holder.appendChild(grid);
+      for (const s of g.list) {
+        const b = document.createElement("button");
+        b.className = "sec";
+        b.disabled = !s.available;
+        b.innerHTML = `<b>${s.name}</b><span>${s.available ? "Up to " + s.capacity + " guests · " + money(s.deposit_cents) + " deposit" : "Booked"}</span>`;
+        b.onclick = () => choose(s, b);
+        grid.appendChild(b);
+      }
     }
   })();
 
@@ -133,7 +147,7 @@
     section = s;
     document.querySelectorAll(".sec").forEach((x) => x.classList.remove("sel"));
     btn.classList.add("sel");
-    $("secSummary").innerHTML = `<p><b>${s.name}</b>, up to ${s.capacity} people.</p><p>Deposit ${money(s.deposit_cents)} at booking, credited toward bottles on arrival. Minimum ${s.min_bottles} bottle${s.min_bottles > 1 ? "s" : ""}.</p><p>Deposit is non-refundable.</p>`;
+    $("secSummary").innerHTML = `<p><b>${s.name}</b>, up to ${s.capacity} guests.</p><p>Deposit ${money(s.deposit_cents)} at booking, credited toward bottles on arrival. Minimum ${s.min_bottles} bottle${s.min_bottles > 1 ? "s" : ""}.</p><p>Deposit is non-refundable.</p>`;
     show("detailsCard", true);
     show("codeCard", false);
   }
