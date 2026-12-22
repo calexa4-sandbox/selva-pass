@@ -150,6 +150,7 @@
     $("secSummary").innerHTML = `<p><b>${s.name}</b>, up to ${s.capacity} guests.</p><p>Deposit ${money(s.deposit_cents)} at booking, credited toward bottles on arrival. Minimum ${s.min_bottles} bottle${s.min_bottles > 1 ? "s" : ""}.</p><p>Deposit is non-refundable.</p>`;
     show("detailsCard", true);
     show("codeCard", false);
+    $("detailsCard").scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   $("sendCode").onclick = async () => {
