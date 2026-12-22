@@ -74,11 +74,18 @@ async function fillGoogleWallet() {
   const el = document.getElementById("gwallet");
   if (el && w.ok && w.data.url) el.innerHTML = `<a class="wallet" href="${w.data.url}"><span>Save to Google Wallet</span></a>`;
 }
+// VIP passes say section instead of party; the rules are the same.
+function groupWord(p) { return p.vip ? "section" : "party"; }
+function vipLine(p) {
+  if (!p.vip) return "";
+  const m = p.vip.min_bottles;
+  return `<p class="muted">VIP · ${esc(p.vip.section)} · ${m} bottle${m === 1 ? "" : "s"} minimum</p>`;
+}
 function partyNotice(p) {
   const n = p.plus_ones;
   let html = `<div class="notice"><b>One-use pass.</b> This pass can't be shared. It works for one entry only.</div>`;
   if (n > 0) {
-    html += `<div class="notice"><b>Option 1: use this pass for your whole party.</b> All ${plural(n, "additional guest")} must be with you when this pass is scanned.</div>`;
+    html += `<div class="notice"><b>Option 1: use this pass for your whole ${groupWord(p)}.</b> All ${plural(n, "additional guest")} must be with you when this pass is scanned.</div>`;
   }
   if (p.can_add) {
     html += `<div class="notice info"><b>Option 2: give ${n === 1 ? "that spot" : `up to ${plural(n, "spot")}`} to a guest with their own pass.</b> Enter their name and phone number below. They don't need to be with you, and their pass works whenever they come in. Each pass is one-use. Separate passes come out of your ${plural(n, "additional guest")} count, so your pass shows only the guests still with you.</div>`;
@@ -109,24 +116,25 @@ function flashHtml() {
 }
 
 function render(p) {
+  document.title = p.vip ? "Your VIP pass · Selva Nightclub" : "Your guest pass · Selva Nightclub";
   const d = p.valid_text ? esc(p.valid_text).replace(/\n/g, "<br>") : dateLabel(p.night_date);
   if (p.cancelled) return card.innerHTML = `<h1>${esc(p.guest_name)}</h1><p class="muted">${d}</p><p class="status bad">This pass was cancelled.</p>`;
   if (p.redeemed) return card.innerHTML = `<h1>${esc(p.guest_name)}</h1><p class="muted">${d}</p><p class="status bad">This pass has already been used.</p>`;
   if (p.separate) {
-    card.innerHTML = `<h1>${esc(p.guest_name)}</h1><p class="muted">${d}</p><p class="muted">${p.parent_name ? `This pass was created just for you by ${esc(p.parent_name)}.` : "This pass was created just for you."}${p.party_size ? ` You have been added to their party of ${p.party_size} people.` : ""}</p>
+    card.innerHTML = `<h1>${esc(p.guest_name)}</h1>${vipLine(p)}<p class="muted">${d}</p><p class="muted">${p.parent_name ? `This pass was created just for you by ${esc(p.parent_name)}.` : "This pass was created just for you."}${p.party_size ? ` You have been added to their ${groupWord(p)} of ${p.party_size} people.` : ""}</p>
       ${flashHtml()}${qrImg(p.link)}<p class="status ok">Show this code to the Hostess.</p>
       <div class="notice"><b>One-use pass.</b> This pass can't be shared. It works for one entry only.</div><div id="wallet">${walletHtml()}</div>`;
     return fillGoogleWallet();
   }
   let party = "";
   if (p.plus_ones > 0 || p.party.length) {
-    party = `<div class="block" style="text-align:left"><h2>Your party</h2>${partyNotice(p)}
+    party = `<div class="block" style="text-align:left"><h2>${p.vip ? "Your VIP section" : "Your party"}</h2>${partyNotice(p)}
       ${p.party.length ? partyRows(p) : `<p class="muted" style="text-align:left">No separate passes yet.</p>`}
       ${p.can_add ? `<form class="add" data-form="add"><input name="name" placeholder="Guest's name" autocomplete="off" required><input name="phone" placeholder="Guest's phone, e.g. (405) 555-0100" inputmode="tel" autocomplete="off" required><button class="primary" type="submit" ${ui.adding ? "disabled" : ""}>${ui.adding ? "Creating…" : "Create their pass"}</button></form>` : ""}
     </div>`;
   }
   const option1Only = p.plus_ones === 0 && !p.party.length ? `<div class="notice"><b>One-use pass.</b> This pass can't be shared. It works for one entry only.</div>` : "";
-  card.innerHTML = `<h1>${esc(p.guest_name)}</h1><p class="muted">${d}</p>
+  card.innerHTML = `<h1>${esc(p.guest_name)}</h1>${vipLine(p)}<p class="muted">${d}</p>
     ${flashHtml()}${qrImg(p.link)}<p class="status ok">Show this code to the Hostess.</p>
     <div id="wallet">${walletHtml()}</div>
     ${option1Only}${party}`;
