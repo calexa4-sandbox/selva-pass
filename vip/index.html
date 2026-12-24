@@ -141,7 +141,7 @@
         const b = document.createElement("button");
         b.className = "sec";
         b.disabled = !s.available;
-        b.innerHTML = `<b>${s.name}</b><span>${s.available ? "Up to " + s.capacity + " guests · " + money(s.deposit_cents) + " deposit" : "Booked"}</span>`;
+        b.innerHTML = `<b>${s.name}</b><span>${s.available ? "Up to " + s.capacity + " guests · " + money(s.deposit_cents) + " deposit, credited toward bottles" : "Booked"}</span>`;
         b.onclick = () => choose(s, b);
         grid.appendChild(b);
       }

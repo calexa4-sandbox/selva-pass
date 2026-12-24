@@ -79,7 +79,7 @@ function groupWord(p) { return p.vip ? "section" : "party"; }
 function vipLine(p) {
   if (!p.vip) return "";
   const m = p.vip.min_bottles;
-  return `<p class="muted">VIP · ${esc(p.vip.section)} · ${m} bottle${m === 1 ? "" : "s"} minimum</p>`;
+  return `<p class="muted">VIP · ${esc(p.vip.section)} · ${m} bottle${m === 1 ? "" : "s"} minimum</p><p class="muted"><b>VIP guests must arrive no later than 11PM.</b></p>`;
 }
 const PICK_BTN = ("contacts" in navigator && "ContactsManager" in window) ? '<button type="button" data-act="pick">Pick from contacts</button>' : "";
 function partyNotice(p) {

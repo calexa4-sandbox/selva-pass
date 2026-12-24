@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="512x512" href="/favicon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<title>Confirm your VIP reservation · Selva Nightclub</title>
+<meta name="robots" content="noindex">
+<style>
+  :root { --bg:#0b0a08; --panel:#15120d; --line:#2a241a; --gold:#f2b441; --gold2:#ffd77a; --text:#f7f1e3; --muted:#c9bfa8; --bad:#ff8a7a; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; background:var(--bg); color:var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .wrap { max-width: 520px; margin: 0 auto; padding: 28px 18px 48px; }
+  h1 { font-size: 24px; margin: 6px 0 12px; color: var(--gold2); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; margin-bottom: 14px; font-size: 16px; line-height: 1.5; }
+  .big { font-size: 20px; font-weight: 800; margin: 4px 0 8px; }
+  .muted { color: var(--muted); font-size: 14px; }
+  .btn { display:block; width:100%; margin-top: 12px; padding: 16px; border: 0; border-radius: 14px; font-weight: 800; font-size: 17px; background: linear-gradient(180deg, var(--gold2), var(--gold)); color:#1a1205; cursor: pointer; }
+  .btn.alt { background: #2a241a; color: var(--text); border: 1px solid var(--line); }
+  .btn[disabled] { opacity: .5; cursor: default; }
+  .err { color: var(--bad); font-size: 15px; margin-top: 10px; min-height: 1em; }
+  .ok { color: var(--gold2); }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Selva Nightclub</h1>
+
+  <div id="loading" class="card muted">Loading your reservation…</div>
+
+  <div id="main" class="hidden">
+    <div class="card">
+      <div id="greet" class="big"></div>
+      <div id="detail"></div>
+    </div>
+
+    <div id="actions" class="hidden">
+      <button class="btn" id="yes">Confirm my reservation</button>
+      <button class="btn alt" id="no">Cancel my reservation</button>
+    </div>
+
+    <div id="done" class="card hidden"></div>
+    <div id="err" class="err"></div>
+  </div>
+
+  <div id="bad" class="card hidden"></div>
+</div>
+
+<script>
+(() => {
+  const API = "https://qoscuedhvdeboypyzshl.supabase.co/functions/v1/api";
+  const TOKEN = new URLSearchParams(location.search).get("c") || "";
+  const $ = (id) => document.getElementById(id);
+  const show = (id, on) => $(id).classList.toggle("hidden", !on);
+  const dayText = (d) => new Date(d + "T12:00:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+  const fail = (msg) => { show("loading", false); show("main", false); $("bad").textContent = msg; show("bad", true); };
+
+  let state = null;
+
+  function paint(s) {
+    show("loading", false);
+    show("bad", false);
+    show("main", true);
+    $("greet").textContent = `Hi ${s.first_name || "there"},`;
+    $("detail").innerHTML = `<p>Your ${s.section} reservation for <b>${dayText(s.night_date)}</b>.</p>`;
+    const done = $("done");
+    if (s.confirm_status === "confirmed") {
+      done.textContent = "You're confirmed. We'll see you then.";
+    } else if (s.confirm_status === "declined") {
+      done.textContent = "You've cancelled this reservation. If that's a mistake, you can confirm below.";
+    } else {
+      done.textContent = "";
+    }
+    show("done", !!done.textContent);
+    // Confirmed and cancelled guests can switch their answer; an unanswered one sees both buttons.
+    show("actions", true);
+    $("yes").disabled = s.confirm_status === "confirmed";
+    $("yes").textContent = s.confirm_status === "declined" ? "Confirm my reservation instead" : "Confirm my reservation";
+    $("no").disabled = s.confirm_status === "declined";
+    show("yes", s.confirm_status !== "confirmed");
+    show("no", s.confirm_status !== "declined");
+    if (!s.active) { fail("This reservation is no longer active. Please contact the club."); }
+    if (s.past) { fail("This reservation date has passed."); }
+  }
+
+  async function respond(action) {
+    $("err").textContent = "";
+    if (action === "cancel" && !confirm("Cancel this reservation? The club will be notified.")) return;
+    const btns = [$("yes"), $("no")];
+    btns.forEach((b) => (b.disabled = true));
+    try {
+      const r = await fetch(`${API}/vip/confirm/respond`, {
+        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ c: TOKEN, action }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) { $("err").textContent = j.error || "Something went wrong. Please try again."; btns.forEach((b) => (b.disabled = false)); return; }
+      state = { ...state, confirm_status: j.confirm_status };
+      paint(state);
+      $("done").textContent = action === "confirm"
+        ? "Thanks. You're confirmed. We'll see you then."
+        : "Thanks. Your reservation is marked as cancelled. The club will be in touch.";
+      show("done", true);
+    } catch (e) {
+      $("err").textContent = "Could not reach the server. Check your connection and try again.";
+      btns.forEach((b) => (b.disabled = false));
+    }
+  }
+
+  $("yes").onclick = () => respond("confirm");
+  $("no").onclick = () => respond("cancel");
+
+  if (!TOKEN) return fail("This link is not valid.");
+  fetch(`${API}/vip/confirm?c=${encodeURIComponent(TOKEN)}`)
+    .then(async (r) => {
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) return fail(j.error || "This link is not valid.");
+      state = j;
+      paint(j);
+    })
+    .catch(() => fail("Could not load your reservation. Check your connection and try again."));
+})();
+</script>
+</body>
+</html>
