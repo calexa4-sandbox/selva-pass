@@ -123,6 +123,8 @@
     $("nightLine").textContent = `${dayText(NIGHT)} · Choose your section`;
     const r = await fetch(`${API}/vip/availability?night=${NIGHT}`).then((x) => x.json()).catch(() => null);
     if (!r || !r.sections) { $("secErr").textContent = "Booking isn't open for this night."; return; }
+    PAYMENTS_ON = r.payments_enabled === true;
+    $("confirmCode").textContent = PAYMENTS_ON ? "Confirm and pay deposit" : "Request this section";
     const groups = [
       { title: "Premium VIP", list: r.sections.filter((s) => s.capacity >= 15) },
       { title: "Standard VIP", list: r.sections.filter((s) => s.capacity < 15) },
@@ -148,11 +150,15 @@
     }
   })();
 
+  let PAYMENTS_ON = false;
   function choose(s, btn) {
     section = s;
     document.querySelectorAll(".sec").forEach((x) => x.classList.remove("sel"));
     btn.classList.add("sel");
-    $("secSummary").innerHTML = `<p><b>${s.name}</b>, up to ${s.capacity} guests.</p><p>Deposit ${money(s.deposit_cents)} at booking, credited toward bottles on arrival. Minimum ${s.min_bottles} bottle${s.min_bottles > 1 ? "s" : ""}.</p><p>Deposit is non-refundable.</p>`;
+    const dep = PAYMENTS_ON
+      ? `<p>Deposit ${money(s.deposit_cents)} at booking, credited toward bottles on arrival.</p><p>Deposit is non-refundable.</p>`
+      : `<p>Deposit ${money(s.deposit_cents)}, credited toward bottles on arrival. The club will contact you to collect it and confirm your section.</p><p>Deposit is non-refundable.</p>`;
+    $("secSummary").innerHTML = `<p><b>${s.name}</b>, up to ${s.capacity} guests.</p>${dep}<p>Minimum ${s.min_bottles} bottle${s.min_bottles > 1 ? "s" : ""}.</p>`;
     show("detailsCard", true);
     show("codeCard", false);
     $("detailsCard").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -193,9 +199,14 @@
       phone: phoneE, phone_token: phoneToken, night: NIGHT, section: section.code,
       holder_name: $("name").value.trim(), holder_email: $("email").value.trim(),
     });
+    if (b.ok && b.body.requested) {
+      show("codeCard", false);
+      $("detailsCard").innerHTML = `<h2>Request received</h2><p>Thanks. We've received your request for ${section.name} on ${dayText(NIGHT)}.</p><p>The Selva team will contact you to collect the ${money(section.deposit_cents)} deposit and confirm your section. Your pass is sent once the deposit is in.</p>`;
+      return;
+    }
     if (!b.ok || !b.body.checkout_url) {
       $("confirmCode").disabled = false;
-      $("confirmCode").textContent = "Confirm and pay deposit";
+      $("confirmCode").textContent = PAYMENTS_ON ? "Confirm and pay deposit" : "Request this section";
       show("detailsCard", true);
       return ($("detErr").textContent = b.body.error || "Could not reserve this section.");
     }
